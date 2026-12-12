@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>水印工具 · 图片批量加水印</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+        <path d="M7 15.5 15 8"></path>
+        <circle cx="9" cy="9" r="1.4" fill="currentColor" stroke="none"></circle>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>水印工具</h1>
+      <p>图片批量加水印 · 文字 / Logo / 平铺</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" title="所有处理都在你的浏览器里完成，图片不会上传到任何服务器">🔒 纯前端 · 图片不外传</span>
+    <button id="resetAll" class="btn ghost" type="button">重置设置</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ 左侧控制面板 ============ -->
+  <aside class="panel" id="panel">
+
+    <section class="block">
+      <h2 class="block-title">1 · 选择图片</h2>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽上传图片">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"></path>
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+        <strong>点击选择</strong> 或拖拽图片到此处
+        <span class="dz-hint">支持 JPG / PNG / WebP / GIF，可多选</span>
+      </div>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden />
+      <div id="fileList" class="file-list" hidden></div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">2 · 水印内容</h2>
+      <div class="segmented" role="tablist">
+        <button class="seg-btn is-active" data-type="text" type="button" role="tab">文字水印</button>
+        <button class="seg-btn" data-type="logo" type="button" role="tab">图片水印</button>
+      </div>
+
+      <div id="paneText" class="pane">
+        <label class="field">
+          <span class="field-label">水印文字</span>
+          <input id="wmText" type="text" value="© 2026 版权所有" placeholder="输入要显示的文字" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">字体</span>
+            <select id="wmFont">
+              <option value="sans">黑体 / 无衬线</option>
+              <option value="hei">黑体（标准）</option>
+              <option value="serif">宋体 / 衬线</option>
+              <option value="kai">楷体</option>
+              <option value="mono">等宽</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">颜色</span>
+            <span class="color-row">
+              <input id="wmColor" type="color" value="#ffffff" />
+              <input id="wmColorHex" class="hex" type="text" value="#ffffff" spellcheck="false" />
+            </span>
+          </label>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label" for="wmFontSize">字号 <b id="wmFontSizeVal">5.0</b>% 宽</label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-dir="-1" aria-label="减小字号">−</button>
+              <input id="wmFontSize" type="range" min="1" max="30" step="0.5" value="5" />
+              <button class="step-btn" type="button" data-dir="1" aria-label="增大字号">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">样式</span>
+            <div class="chip-row">
+              <button class="chip" id="optBold" type="button">加粗</button>
+              <button class="chip" id="optItalic" type="button">斜体</button>
+              <button class="chip" id="optShadow" type="button">阴影</button>
+              <button class="chip" id="optBadge" type="button">衬底</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="paneLogo" class="pane" hidden>
+        <div id="logoDrop" class="dropzone small" tabindex="0" role="button" aria-label="上传 Logo 图片">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <circle cx="8.5" cy="9.5" r="1.6"></circle>
+            <path d="m4 17 4.5-4 3.5 3 3-2.5 5 4"></path>
+          </svg>
+          <strong id="logoLabel">点击选择</strong> 或拖拽 Logo 图片
+          <span class="dz-hint">建议使用透明底 PNG</span>
+        </div>
+        <input id="logoInput" type="file" accept="image/*" hidden />
+        <div class="field">
+          <label class="field-label" for="wmLogoScale">尺寸 <b id="wmLogoScaleVal">15</b>% 宽</label>
+          <div class="stepper">
+            <button class="step-btn" type="button" data-dir="-1" aria-label="减小 Logo 尺寸">−</button>
+            <input id="wmLogoScale" type="range" min="2" max="80" step="1" value="15" />
+            <button class="step-btn" type="button" data-dir="1" aria-label="增大 Logo 尺寸">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">3 · 位置与样式</h2>
+      <div class="field">
+        <label class="field-label" for="wmOpacity">不透明度 <b id="wmOpacityVal">40</b>%</label>
+        <div class="stepper">
+          <button class="step-btn" type="button" data-dir="-1" aria-label="减小不透明度">−</button>
+          <input id="wmOpacity" type="range" min="1" max="100" step="1" value="40" />
+          <button class="step-btn" type="button" data-dir="1" aria-label="增大不透明度">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="wmRotation">旋转角度 <b id="wmRotationVal">0</b>°</label>
+        <div class="stepper">
+          <button class="step-btn" type="button" data-dir="-1" aria-label="减小旋转角度">−</button>
+          <input id="wmRotation" type="range" min="-180" max="180" step="1" value="0" />
+          <button class="step-btn" type="button" data-dir="1" aria-label="增大旋转角度">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="wmMargin">边距 <b id="wmMarginVal">3</b>%</label>
+        <div class="stepper">
+          <button class="step-btn" type="button" data-dir="-1" aria-label="减小边距">−</button>
+          <input id="wmMargin" type="range" min="0" max="20" step="0.5" value="3" />
+          <button class="step-btn" type="button" data-dir="1" aria-label="增大边距">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">位置 <small>（也可直接在画布上拖动）</small></span>
+        <div class="pos-grid" id="posGrid" role="group" aria-label="水印位置">
+          <button type="button" data-pos="tl" aria-label="左上"></button>
+          <button type="button" data-pos="tc" aria-label="中上"></button>
+          <button type="button" data-pos="tr" aria-label="右上"></button>
+          <button type="button" data-pos="ml" aria-label="左中"></button>
+          <button type="button" data-pos="mc" aria-label="居中"></button>
+          <button type="button" data-pos="mr" aria-label="右中"></button>
+          <button type="button" data-pos="bl" aria-label="左下"></button>
+          <button type="button" data-pos="bc" aria-label="中下"></button>
+          <button type="button" data-pos="br" class="is-active" aria-label="右下"></button>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <label class="switch">
+          <input id="optTile" type="checkbox" />
+          <span class="switch-ui"></span>
+          <span>平铺整图</span>
+        </label>
+      </div>
+      <div class="tile-spacings" id="tileSpacings">
+        <div class="field">
+          <label class="field-label" for="wmSpacingX">横向间距 <b id="wmSpacingXVal">40</b>%</label>
+          <div class="stepper">
+            <button class="step-btn" type="button" data-dir="-1" aria-label="减小横向间距">−</button>
+            <input id="wmSpacingX" type="range" min="0" max="200" step="1" value="40" disabled />
+            <button class="step-btn" type="button" data-dir="1" aria-label="增大横向间距">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="wmSpacingY">纵向间距 <b id="wmSpacingYVal">40</b>%</label>
+          <div class="stepper">
+            <button class="step-btn" type="button" data-dir="-1" aria-label="减小纵向间距">−</button>
+            <input id="wmSpacingY" type="range" min="0" max="200" step="1" value="40" disabled />
+            <button class="step-btn" type="button" data-dir="1" aria-label="增大纵向间距">+</button>
+          </div>
+        </div>
+        <p class="note">间距为水印自身尺寸的百分比；旋转角度会让水印阵列整体倾斜。</p>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">4 · 抗移除与隐形指纹</h2>
+      <p class="note note-top">没有「绝对去不掉」的水印——AI 修复能抹掉任何可见标记。这里做的是两件事：<b>提高抹除成本</b>，以及留下<b>抹不掉的所有权证据</b>。</p>
+
+      <div class="field">
+        <label class="field-label" for="resistLayers">叠加层数 <b id="resistLayersVal">1</b> 层</label>
+        <div class="stepper">
+          <button class="step-btn" type="button" data-dir="-1" aria-label="减少叠加层数">−</button>
+          <input id="resistLayers" type="range" min="1" max="6" step="1" value="1" />
+          <button class="step-btn" type="button" data-dir="1" aria-label="增加叠加层数">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="resistJitter">扰动强度 <b id="resistJitterVal">35</b>%</label>
+        <div class="stepper">
+          <button class="step-btn" type="button" data-dir="-1" aria-label="减小扰动强度">−</button>
+          <input id="resistJitter" type="range" min="0" max="100" step="1" value="35" />
+          <button class="step-btn" type="button" data-dir="1" aria-label="增大扰动强度">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">随机种子 <small>（同一种子可复现同样的扰动；检测指纹时需填同一个）</small></span>
+        <span class="seed-row">
+          <input id="resistSeed" type="text" placeholder="WM-XXXXXX" spellcheck="false" />
+          <button id="seedRandom" class="btn" type="button">换一个</button>
+        </span>
+      </div>
+
+      <label class="switch">
+        <input id="optFingerprint" type="checkbox" />
+        <span class="switch-ui"></span>
+        <span>嵌入隐形指纹</span>
+      </label>
+      <p class="note" id="fpNote">指纹写入像素最低位，仅 <b>PNG 导出</b> 有效（JPEG / WebP 的有损压缩会抹掉最低位）。</p>
+
+      <div class="fp-box">
+        <div class="fp-row">
+          <span>当前签名</span>
+          <code id="fpHex">—</code>
+        </div>
+        <div class="fp-actions">
+          <button id="btnDetect" class="btn" type="button">检测图片指纹</button>
+          <input id="detectInput" type="file" accept="image/*" hidden />
+        </div>
+        <div id="fpResult" class="fp-result"></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">5 · 导出</h2>
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">格式</span>
+          <select id="outFormat">
+            <option value="image/png">PNG（无损·支持透明）</option>
+            <option value="image/jpeg">JPG（体积小）</option>
+            <option value="image/webp">WebP（压缩率高）</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">输出宽度 <small>（px，留空=原始）</small></span>
+          <input id="outWidth" type="number" min="1" step="1" placeholder="原始尺寸" />
+        </label>
+      </div>
+      <div class="field" id="qualityField" hidden>
+        <label class="field-label" for="outQuality">质量 <b id="outQualityVal">92</b>%</label>
+        <div class="stepper">
+          <button class="step-btn" type="button" data-dir="-1" aria-label="降低导出质量">−</button>
+          <input id="outQuality" type="range" min="10" max="100" step="1" value="92" />
+          <button class="step-btn" type="button" data-dir="1" aria-label="提高导出质量">+</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="downloadOne" class="btn primary" type="button" disabled>下载当前图片</button>
+        <button id="downloadAll" class="btn" type="button" disabled>批量下载 ZIP</button>
+      </div>
+      <button id="revealSaved" class="btn reveal" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        </svg>
+        <span id="revealSavedLabel">在访达中显示</span>
+      </button>
+      <p class="note" id="exportNote">导出尺寸与原图一致，参数与原图分辨率无关。</p>
+    </section>
+  </aside>
+
+  <!-- ============ 右侧舞台 ============ -->
+  <section class="stage">
+    <div class="stage-head">
+      <div id="stageTitle" class="stage-title">未选择图片</div>
+      <div id="stageMeta" class="stage-meta"></div>
+      <label class="zoom">
+        <span>缩放</span>
+        <select id="zoomSel">
+          <option value="fit">适应窗口</option>
+          <option value="0.25">25%</option>
+          <option value="0.5">50%</option>
+          <option value="1">100%</option>
+          <option value="2">200%</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="empty-state" id="emptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.8"></circle>
+          <path d="m21 15-5-5L5 21"></path>
+        </svg>
+        <p>上传图片后在此预览水印效果</p>
+      </div>
+      <canvas id="preview" hidden></canvas>
+      <div id="logoHint" class="hint" hidden>
+        <strong>还没有上传 Logo 图片</strong>
+        <span>请在左侧「图片水印」中点击或拖拽上传一张 Logo（建议用透明底 PNG）</span>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <span id="statusText" class="status">就绪</span>
+      <span class="tip">提示：拖动画面可移动水印 · 滚轮/双击无缩放</span>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
