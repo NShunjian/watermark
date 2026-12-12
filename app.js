@@ -1391,35 +1391,82 @@
   window.__wmSaved = onNativeSaved;
 
   /* 手机端连续点击不要触发「双击缩放」。
-     主方案是 CSS 的 touch-action: manipulation（现代浏览器都支持）；
-     这里给旧版 iOS Safari / 内嵌 WebView 兜底：两次快速且位置相近的
-     touchend 视为双击，取消默认行为，页面就不会被放大。
-     注意：取消默认行为会顺带吃掉第二次合成 click（双击按钮只触发一次，
-     这正是我们想要的手感）。 */
+     坑在 iOS Safari：WebKit 长期只认 touch-action: none 才拦得住双击缩放，
+     touch-action: manipulation 拦不住（bugs.webkit.org/show_bug.cgi?id=319664，
+     2026-07 才在 WebKit 修）。但 none 会把页面滚动一起禁掉，不能用在根节点。
+     所以 iOS 走 JS：识别第二次点击后取消 touchend 的默认行为，
+     页面就不会被放大；再补一次 click，按钮响应不丢。 */
   function preventDoubleTapZoom() {
-    const DOUBLE_TAP_MS = 320;   // 两次点击间隔上限
-    const MOVE_TOLERANCE = 32;   // 两次点击位置偏差上限（px）
-    let lastEnd = 0, lastX = 0, lastY = 0;
+    // WebKit 的双击窗口是 350ms（webkit.org/blog/5610），留一点余量
+    const DOUBLE_TAP_MS = 400;   // 两次点击间隔上限（ms）
+    const MOVE_TOLERANCE = 60;   // 两次点击位置偏差上限（px）
+    const TAP_MOVE_LIMIT = 12;   // 手指移动超过这个距离算滚动，不算点击
 
-    // 桌面端不产生 touchend，挂着没有副作用；
-    // 有触摸屏的笔记本同样能生效，所以不做「是否触屏设备」的判断。
-    document.addEventListener('touchend', (e) => {
+    let lastTap = null;   // 上一次「点击」结束时的信息
+    let gesture = null;   // 当前单指手势
+
+    // iOS 上所有浏览器都是 WebKit 内核，touch-action: manipulation 挡不住双击缩放
+    const isIOS = () => {
+      const ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua)
+        || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+    };
+    const cssHandlesIt = !!(window.CSS && CSS.supports && CSS.supports('touch-action', 'manipulation'));
+    // Android / 新版 iOS 由 CSS 直接解决，就不插手，连点依旧每次都生效；
+    // iOS（或不认 touch-action 的旧浏览器）才需要 JS 兜底。
+    const needsFallback = () => isIOS() || !cssHandlesIt;
+
+    document.addEventListener('touchstart', (e) => {
       const t = e.changedTouches && e.changedTouches[0];
       if (!t) return;
+      gesture = { id: t.identifier, x0: t.clientX, y0: t.clientY, moved: false };
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!gesture) return;
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      if (Math.abs(t.clientX - gesture.x0) > TAP_MOVE_LIMIT
+        || Math.abs(t.clientY - gesture.y0) > TAP_MOVE_LIMIT) {
+        gesture.moved = true;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      const t = e.changedTouches && e.changedTouches[0];
+      const g = gesture;
+      gesture = null;
+      if (!t || !g || g.moved) return;   // 滚动手势不算点击
+
       const now = Date.now();
-      const isDoubleTap = now - lastEnd < DOUBLE_TAP_MS
-        && Math.abs(t.clientX - lastX) < MOVE_TOLERANCE
-        && Math.abs(t.clientY - lastY) < MOVE_TOLERANCE;
+      const prev = lastTap;
+      const isDoubleTap = needsFallback() && prev
+        && now - prev.t < DOUBLE_TAP_MS
+        && Math.abs(t.clientX - prev.x) < MOVE_TOLERANCE
+        && Math.abs(t.clientY - prev.y) < MOVE_TOLERANCE;
 
       if (isDoubleTap) {
+        // 取消这一次 touchend 的默认行为 —— 浏览器正是靠它触发双击缩放的
         e.preventDefault();
-        lastEnd = 0;   // 三连击时不继续判定，避免误吞事件
-        return;
+        lastTap = null;   // 三连击时不再继续判定
+        replayClick(e.target);
+      } else {
+        lastTap = { t: now, x: t.clientX, y: t.clientY };
       }
-      lastEnd = now;
-      lastX = t.clientX;
-      lastY = t.clientY;
     }, { passive: false });
+  }
+
+  /* preventDefault 掉 touchend 会顺带吃掉这次点击合成的 click，
+     手动补一次，让「每次点击都有效」的手感保持不变（页面不会被放大，
+     但按钮该有的反应一点不少）。 */
+  function replayClick(target) {
+    if (!target) return;
+    // 点在按钮/图标上时，click 的目标是外层可交互元素
+    const el = (target.closest && target.closest('button, a, label, select, input, [role="button"]')) || target;
+    // 滑块的值由 pointer/touchmove 决定，补 click 反而会把值跳到中间
+    if (el.tagName === 'INPUT' && el.type === 'range') return;
+    if (typeof el.click !== 'function') return;
+    try { el.click(); } catch (_) { /* noop */ }
   }
 
   function init() {
