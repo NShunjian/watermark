@@ -189,3 +189,4 @@ watermark-site/
 - 浏览器需支持 Canvas 与 `canvas.toBlob`（Chrome / Edge / Safari / Firefox 近年版本均可）。
 - 部分浏览器在 `file://` 下禁用本地存储，此时「参数自动记忆」会静默失效，其余功能不受影响。
 - 没有「绝对去不掉」的水印；隐形指纹是所有权证据，不是防伪 DRM。
+
