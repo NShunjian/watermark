@@ -27,7 +27,16 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
+  /* 手机端连续点击不再触发双击缩放。
+     manipulation = 保留滚动与双指缩放，只关掉「双击放大」，
+     比 viewport 里写 user-scalable=no 更友好（不会挡住低视力用户双指放大）。
+     #preview 画布另有 touch-action:none，拖动水印不受影响。 */
+  touch-action: manipulation;
 }
+
+/* touch-action 本身不继承，浏览器虽会与祖先求交集，显式写一遍更稳妥。
+   用 :where() 保持 0 特异度，后面的 #preview(none)、滑块(pan-y) 规则照常覆盖。 */
+:where(body, body *) { touch-action: manipulation; }
 
 body {
   background: var(--bg);
@@ -166,6 +175,9 @@ input[type="range"] {
   background: transparent;
   cursor: pointer;
   margin: 0;
+  /* 手机上横向拖动滑块要跟手：把横向手势留给滑块本身，
+     纵向仍允许页面滚动（pan-y）。否则浏览器会抢走手势去滚页面。 */
+  touch-action: pan-y;
 }
 input[type="range"]::-webkit-slider-runnable-track {
   height: 4px; border-radius: 999px; background: var(--border-strong);

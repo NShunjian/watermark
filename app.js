@@ -1390,6 +1390,38 @@
   // 桌面 App 保存成功后回传文件名与真实路径，用于「在访达中显示」
   window.__wmSaved = onNativeSaved;
 
+  /* 手机端连续点击不要触发「双击缩放」。
+     主方案是 CSS 的 touch-action: manipulation（现代浏览器都支持）；
+     这里给旧版 iOS Safari / 内嵌 WebView 兜底：两次快速且位置相近的
+     touchend 视为双击，取消默认行为，页面就不会被放大。
+     注意：取消默认行为会顺带吃掉第二次合成 click（双击按钮只触发一次，
+     这正是我们想要的手感）。 */
+  function preventDoubleTapZoom() {
+    const DOUBLE_TAP_MS = 320;   // 两次点击间隔上限
+    const MOVE_TOLERANCE = 32;   // 两次点击位置偏差上限（px）
+    let lastEnd = 0, lastX = 0, lastY = 0;
+
+    // 桌面端不产生 touchend，挂着没有副作用；
+    // 有触摸屏的笔记本同样能生效，所以不做「是否触屏设备」的判断。
+    document.addEventListener('touchend', (e) => {
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      const now = Date.now();
+      const isDoubleTap = now - lastEnd < DOUBLE_TAP_MS
+        && Math.abs(t.clientX - lastX) < MOVE_TOLERANCE
+        && Math.abs(t.clientY - lastY) < MOVE_TOLERANCE;
+
+      if (isDoubleTap) {
+        e.preventDefault();
+        lastEnd = 0;   // 三连击时不继续判定，避免误吞事件
+        return;
+      }
+      lastEnd = now;
+      lastX = t.clientX;
+      lastY = t.clientY;
+    }, { passive: false });
+  }
+
   function init() {
     loadSettings();
     if (!state.settings.seed) {
@@ -1400,6 +1432,7 @@
     bindEvents();
     initSteppers();
     initWindowDrag();
+    preventDoubleTapZoom();
     refreshPreview();
   }
 
