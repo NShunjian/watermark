@@ -183,6 +183,16 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus {
 }
 input.hex { font-variant-numeric: tabular-nums; text-transform: lowercase; }
 
+/* iOS Safari：输入框字号小于 16px 时，一旦聚焦（键盘弹起）就会自动放大整个页面。
+   触屏设备和窄屏下把输入类控件字号提到 16px，从根上避免这个自动放大。 */
+@media (hover: none) and (pointer: coarse), (max-width: 980px) {
+  input[type="text"], input[type="number"], input[type="search"],
+  input[type="password"], input[type="email"], input[type="url"],
+  select, textarea {
+    font-size: 16px;
+  }
+}
+
 input[type="range"] {
   width: 100%;
   height: 20px;
@@ -541,13 +551,18 @@ input[type="color"] {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 980px) {
+  /* 键盘弹起时，iOS Safari 需要滚动「文档」才能把聚焦的输入框顶到可见区域；
+     之前滚动被 .layout 内层容器接管、文档不可滚，Safari 只能直接放大页面来凑合。
+     所以窄屏改成文档自身滚动，顶栏用 sticky 固定住。 */
+  html, body { height: auto; }
   .layout {
     grid-template-columns: 1fr;
-    grid-template-rows: auto;   /* 窄屏时整页内容由 .layout 自身滚动 */
-    overflow-y: auto;
+    grid-template-rows: auto;   /* 窄屏时内容按文档高度排布，整页滚动 */
+    overflow: visible;          /* 连 overflow-x 一起放开，否则 overflow-y 会被算成 auto */
   }
   .panel { overflow: visible; }
   .stage { min-height: 60vh; }
+  .topbar { position: sticky; top: 0; }
   .topbar-right .pill { display: none; }
 }
 @media (max-width: 520px) {
