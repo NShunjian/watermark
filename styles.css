@@ -35,8 +35,24 @@ html, body {
 }
 
 /* touch-action 本身不继承，浏览器虽会与祖先求交集，显式写一遍更稳妥。
-   用 :where() 保持 0 特异度，后面的 #preview(none)、滑块(pan-y) 规则照常覆盖。 */
-:where(body, body *) { touch-action: manipulation; }
+   用 :where() 保持 0 特异度，后面的 #preview(none)、滑块(pan-y) 规则照常覆盖。
+   -webkit-touch-callout 顺带关掉长按弹出的「拷贝/粘贴」系统菜单，
+   配合 user-select:none 才能把文本类菜单也一并拦住（MDN: -webkit-touch-callout
+   主要管触摸目标默认标注，文本选中类菜单还得靠 user-select）。 */
+:where(body, body *) {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 例外：输入框和指纹代码要能选中、复制、粘贴 */
+input, textarea, select, option, [contenteditable="true"],
+.fp-box code, .fp-result code {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
 
 body {
   background: var(--bg);
